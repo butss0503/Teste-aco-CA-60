@@ -625,7 +625,7 @@
                         </div>
                         <div class="campo">
                             <label class="campo-rot" for="or-material" title="OR do material usado neste lote">OR material</label>
-                            <input type="text" id="or-material" class="medida" placeholder="OR1234" autocomplete="off" autocapitalize="characters">
+                            <input type="text" id="or-material" class="medida" placeholder="OR1234" inputmode="numeric" autocomplete="off" autocapitalize="characters">
                         </div>
                         <div class="campo">
                             <label class="campo-rot" for="data">Data</label>
@@ -924,6 +924,9 @@
 
         const $ = (id) => document.getElementById(id);
         const inputOR = $('or-material');
+        // OR é só número: "1234", "or 1234", "OR-1234" → "OR1234"
+        function normalizarOR(v) { const d = String(v || '').replace(/\D/g, ''); return d ? 'OR' + d : ''; }
+        inputOR.addEventListener('blur', () => { inputOR.value = normalizarOR(inputOR.value); });
         const inputLote = $('lote'), inputData = $('data'), selectTipoProva = $('tipo-prova');
         const inputBitolaReal = $('bitola-real'), inputMassaLinear = $('massa-linear');
         const inputLR = $('lr'), inputLE = $('le'), inputAlong = $('alongamento'), inputRelacao = $('relacao');
@@ -1597,7 +1600,7 @@
                 bitola: bitolaNom,
                 tipoProva: selectTipoProva.value,
                 lote: inputLote.value.trim().toUpperCase(),
-                or: inputOR.value.trim().toUpperCase(),
+                or: normalizarOR(inputOR.value),
                 dataFormatada: inputData.value.split('-').reverse().join('/'),
                 bitolaReal: inputBitolaReal.value,
                 massaLinear: inputMassaLinear.value,
