@@ -620,16 +620,12 @@
 
                     <div class="grade grade-par">
                         <div class="campo">
-                            <label class="campo-rot" for="tipo-prova">Ensaio</label>
-                            <select id="tipo-prova">
-                                <option value="PROVA">Prova</option>
-                                <option value="CONTRA PROVA">Contraprova</option>
-                                <option value="TESTEMUNHO">Testemunho</option>
-                            </select>
-                        </div>
-                        <div class="campo">
                             <label class="campo-rot" for="lote">Lote / OP</label>
                             <input type="text" id="lote" class="medida" placeholder="OP150" required autocomplete="off" autocapitalize="characters">
+                        </div>
+                        <div class="campo">
+                            <label class="campo-rot" for="or-material" title="OR do material usado neste lote">OR material</label>
+                            <input type="text" id="or-material" class="medida" placeholder="OR1234" autocomplete="off" autocapitalize="characters">
                         </div>
                         <div class="campo">
                             <label class="campo-rot" for="data">Data</label>
@@ -670,6 +666,14 @@
 
                     <div class="grade grade-par">
                         <div class="campo">
+                            <label class="campo-rot" for="tipo-prova">Ensaio</label>
+                            <select id="tipo-prova">
+                                <option value="PROVA">Prova</option>
+                                <option value="CONTRA PROVA">Contraprova</option>
+                                <option value="TESTEMUNHO">Testemunho</option>
+                            </select>
+                        </div>
+                        <div class="campo">
                             <label class="campo-rot" for="maquina">Máquina</label>
                             <select id="maquina">
                                 <option value="MAQ-01">Máq. 01</option>
@@ -683,10 +687,10 @@
                             <label class="campo-rot" for="dobramento">Dobramento</label>
                             <input type="text" id="dobramento" value="OK" autocomplete="off">
                         </div>
-                        <div class="campo">
-                            <label class="campo-rot" for="operador">Responsável</label>
-                            <input type="text" id="operador" placeholder="Nome" required autocomplete="name" autocapitalize="characters">
-                        </div>
+                    </div>
+                    <div class="campo" style="margin-bottom:var(--s3)">
+                        <label class="campo-rot" for="operador">Responsável</label>
+                        <input type="text" id="operador" placeholder="Nome" required autocomplete="name" autocapitalize="characters">
                     </div>
 
                     <!-- LAUDO -->
@@ -753,8 +757,8 @@
                         <input type="date" id="filtro-data">
                     </div>
                     <div class="campo">
-                        <label class="campo-rot" for="filtro-lote">Lote / OP</label>
-                        <input type="search" id="filtro-lote" placeholder="Buscar OP" autocomplete="off">
+                        <label class="campo-rot" for="filtro-lote">Lote / OP / OR</label>
+                        <input type="search" id="filtro-lote" placeholder="Buscar OP ou OR" autocomplete="off">
                     </div>
                     <button type="button" class="btn btn-sm" id="btn-limpar-filtro">Limpar filtros</button>
                     <span class="contagem" id="contagem" aria-live="polite"></span>
@@ -767,6 +771,7 @@
                                 <th scope="col">Amostra</th>
                                 <th scope="col">Ensaio</th>
                                 <th scope="col">Lote</th>
+                                <th scope="col">OR</th>
                                 <th scope="col">Data</th>
                                 <th scope="col" class="n">Bitola real</th>
                                 <th scope="col" class="n">Massa</th>
@@ -782,7 +787,7 @@
                             </tr>
                         </thead>
                         <tbody id="tabela-corpo">
-                            <tr><td colspan="16" class="vazio">Carregando a planilha…</td></tr>
+                            <tr><td colspan="17" class="vazio">Carregando a planilha…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -918,6 +923,7 @@
         let dadosCarregados = false;
 
         const $ = (id) => document.getElementById(id);
+        const inputOR = $('or-material');
         const inputLote = $('lote'), inputData = $('data'), selectTipoProva = $('tipo-prova');
         const inputBitolaReal = $('bitola-real'), inputMassaLinear = $('massa-linear');
         const inputLR = $('lr'), inputLE = $('le'), inputAlong = $('alongamento'), inputRelacao = $('relacao');
@@ -1136,6 +1142,8 @@
 
             const matchOpNome = file.name.match(/(?:OR\s*\d+\s*-\s*)?OP\s*(\d+)/i);
             if (matchOpNome) { inputLote.value = "OP" + matchOpNome[1]; destacarCampo(inputLote); }
+            const matchOrNome = file.name.match(/(?:^|[^A-Z])OR\s*-?\s*(\d+)/i);
+            if (matchOrNome) { inputOR.value = "OR" + matchOrNome[1]; destacarCampo(inputOR); }
 
             let bitolaNominalDetectada = $('bitola-nominal').value;
             const matchBitolaNome = file.name.match(/(3[\.,]40?|3[\.,]80?|4[\.,]20?|4[\.,][56]0?|5[\.,]00?|6[\.,]00?)/);
@@ -1202,6 +1210,9 @@
 
             const mOp = limpo.match(/OP\s*(\d{2,5})/i);
             if (mOp) { inputLote.value = "OP" + mOp[1]; destacarCampo(inputLote); lidos++; }
+
+            const mOr = limpo.match(/(?:^|[^A-Z])OR\s*[:\-.]?\s*(\d{2,7})/i);
+            if (mOr && !inputOR.value) { inputOR.value = "OR" + mOr[1]; destacarCampo(inputOR); lidos++; }
 
             const mDate = limpo.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})/);
             if (mDate) {
@@ -1449,7 +1460,7 @@
                 return true;
             } catch (e) {
                 if (!dadosCarregados) {
-                    $('tabela-corpo').innerHTML = '<tr><td colspan="16" class="vazio">Sem conexão com a planilha. Verifique a internet e clique em Sincronizar.</td></tr>';
+                    $('tabela-corpo').innerHTML = '<tr><td colspan="17" class="vazio">Sem conexão com a planilha. Verifique a internet e clique em Sincronizar.</td></tr>';
                 }
                 aviso('Não foi possível ler a planilha. Clique em Sincronizar para tentar de novo.', 'erro');
                 return false;
@@ -1465,7 +1476,7 @@
             const fData = $('filtro-data').value;
             if (fData) { const df = fData.split('-').reverse().join('/'); lista = lista.filter(t => t.dataFormatada === df); }
             const fLote = $('filtro-lote').value.trim().toUpperCase();
-            if (fLote) lista = lista.filter(t => String(t.lote || '').toUpperCase().includes(fLote));
+            if (fLote) lista = lista.filter(t => String(t.lote || '').toUpperCase().includes(fLote) || String(t.or || '').toUpperCase().includes(fLote));
 
             const total = lista.length;
             const aprov = lista.filter(isAprovado).length;
@@ -1477,7 +1488,7 @@
 
             if (!dadosCarregados) return;
             if (lista.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="16" class="vazio">Nenhum ensaio para esta bitola e filtros. Limpe os filtros ou escolha outra bitola.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="17" class="vazio">Nenhum ensaio para esta bitola e filtros. Limpe os filtros ou escolha outra bitola.</td></tr>';
                 return;
             }
 
@@ -1496,6 +1507,7 @@
                         <td class="forte num">${esc(t.amostra || (lista.length - idx))}</td>
                         <td>${esc(t.tipoProva || 'PROVA')}</td>
                         <td class="lote">${esc(t.lote || '—')}</td>
+                        <td class="num">${esc(t.or || '—')}</td>
                         <td class="num">${esc(t.dataFormatada || '—')}</td>
                         <td class="n">${esc(t.bitolaReal || t.bitola || '—')}</td>
                         <td class="n">${esc(t.massaLinear || '—')}</td>
@@ -1585,6 +1597,7 @@
                 bitola: bitolaNom,
                 tipoProva: selectTipoProva.value,
                 lote: inputLote.value.trim().toUpperCase(),
+                or: inputOR.value.trim().toUpperCase(),
                 dataFormatada: inputData.value.split('-').reverse().join('/'),
                 bitolaReal: inputBitolaReal.value,
                 massaLinear: inputMassaLinear.value,
@@ -1735,12 +1748,14 @@
             const falhas = crit.filter(c => !c.ok).map(c => `${c.nome} ${c.txt} (${c.lim})`);
             const reprovadasInd = filtrados.filter(t => !isAprovado(t)).length;
 
+            const ors = [...new Set(filtrados.map(f => String(f.or || '').toUpperCase()).filter(Boolean))];
             const linhas = filtrados.map((f, i) => {
                 const ok = isAprovado(f);
                 const lr = numero(f.lr), le = numero(f.le);
                 const rel = numero(f.relacao) || (lr && le ? lr / le : null);
                 return `<tr>
                     <td>${i + 1} · ${esc(f.tipoProva || 'PROVA')}</td>
+                    ${ors.length ? `<td>${esc(f.or || '—')}</td>` : ''}
                     <td>${esc(f.bitolaReal || f.bitola || '—')}</td>
                     <td>${esc(f.massaLinear || '—')}</td>
                     <td>${esc(f.lr || '—')}</td>
@@ -1759,10 +1774,10 @@
                             <img src="Grandeaco.jpeg" alt="Grande Aço">
                             <div><h3>Grande Aço — Indústria de Aço</h3><p>Certificado de ensaio de tração · ABNT NBR 7480 · CA-60</p></div>
                         </div>
-                        <div class="cert-id">Lote / OP<br><b>${esc(lotesNoResultado[0])}</b><br>Emitido em ${new Date().toLocaleDateString('pt-BR')}</div>
+                        <div class="cert-id">Lote / OP<br><b>${esc(lotesNoResultado[0])}</b><br>${ors.length ? `OR ${esc(ors.join(', '))}<br>` : ''}Emitido em ${new Date().toLocaleDateString('pt-BR')}</div>
                     </div>
                     <table>
-                        <thead><tr><th>Amostra</th><th>Bitola real (mm)</th><th>Massa (g/mm)</th><th>LR (MPa)</th><th>LE (MPa)</th><th>Along.</th><th>LR/LE</th><th>Resultado</th></tr></thead>
+                        <thead><tr><th>Amostra</th>${ors.length ? '<th>OR</th>' : ''}<th>Bitola real (mm)</th><th>Massa (g/mm)</th><th>LR (MPa)</th><th>LE (MPa)</th><th>Along.</th><th>LR/LE</th><th>Resultado</th></tr></thead>
                         <tbody>${linhas}</tbody>
                     </table>
                     <div class="cert-medias">
@@ -1804,8 +1819,8 @@
         $('btn-csv').onclick = () => {
             if (!historicoTestes.length) { aviso('Nada para exportar: a planilha está vazia ou não carregou.', 'erro'); return; }
             const cel = (v) => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-            const cab = ['ABA', 'AMOSTRA', 'PROVA', 'LOTE', 'DATA', 'BITOLA REAL', 'MASSA', 'LR', 'LE', 'ALONG', 'RELACAO', 'DOBRAMENTO', 'APROVADO', 'RESPONSAVEL'];
-            const linhas = historicoTestes.map((t, i) => [t.aba || t.bitolaNominal, t.amostra || (i + 1), t.tipoProva, t.lote, t.dataFormatada, t.bitolaReal, t.massaLinear, t.lr, t.le, t.alongamento, t.relacao, t.dobramento, isAprovado(t) ? 'SIM' : 'NÃO', t.operador].map(cel).join(';'));
+            const cab = ['ABA', 'AMOSTRA', 'PROVA', 'LOTE', 'OR', 'DATA', 'BITOLA REAL', 'MASSA', 'LR', 'LE', 'ALONG', 'RELACAO', 'DOBRAMENTO', 'APROVADO', 'RESPONSAVEL'];
+            const linhas = historicoTestes.map((t, i) => [t.aba || t.bitolaNominal, t.amostra || (i + 1), t.tipoProva, t.lote, t.or, t.dataFormatada, t.bitolaReal, t.massaLinear, t.lr, t.le, t.alongamento, t.relacao, t.dobramento, isAprovado(t) ? 'SIM' : 'NÃO', t.operador].map(cel).join(';'));
             const blob = new Blob(['﻿' + cab.join(';') + '\n' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);

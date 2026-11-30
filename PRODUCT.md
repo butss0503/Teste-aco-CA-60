@@ -24,6 +24,7 @@ Registrar cada ensaio de tração na planilha Google da qualidade, já com o lau
 - Planilha Google com uma aba por bitola, acessada via Google Apps Script (GET lista, POST insere/exclui). O laudo PDF vai para o Google Drive.
 - Ronda de coleta de amostras na produção a cada 60 minutos, com alarme sonoro e visual.
 - Tipos de ensaio: PROVA, CONTRA PROVA, TESTEMUNHO. Máquinas MAQ-01 a MAQ-05.
+- Rastreabilidade: cada ensaio leva o Lote/OP (produção) e a OR do material de origem. O laudo PDF costuma vir nomeado "OR 123 - OP150".
 - Resumo diário enviado por WhatsApp; exportação CSV.
 
 ## Capabilities and Constraints
